@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FoodShare - Food Waste Management</title>
+    <style>
+        /* CSS Styling */
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            margin: 0;
+            padding: 0;
+            background-color: #f4f7f6;
+            color: #333;
+        }
+        header {
+            background-color: #2e7d32;
+            color: white;
+            padding: 1.5rem;
+            text-align: center;
+        }
+        header h1 {
+            margin: 0;
+            font-size: 2.5rem;
+        }
+        .container {
+            max-width: 1000px;
+            margin: 20px auto;
+            padding: 20px;
+        }
+        .stats {
+            display: flex;
+            justify-content: space-around;
+            background: white;
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+            margin-bottom: 20px;
+        }
+        .stats h3 {
+            margin: 0;
+            color: #2e7d32;
+        }
+        .form-section, .list-section {
+            background: white;
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+            margin-bottom: 20px;
+        }
+        input, select, button {
+            width: 100%;
+            padding: 10px;
+            margin: 10px 0;
+            border: 1px solid #ccc;
+            border-radius: 5px;
+            box-sizing: border-box;
+        }
+        button {
+            background-color: #4caf50;
+            color: white;
+            border: none;
+            font-size: 1.1rem;
+            cursor: pointer;
+            transition: background 0.3s;
+        }
+        button:hover {
+            background-color: #388e3c;
+        }
+        .food-item {
+            border: 1px solid #ddd;
+            padding: 15px;
+            border-radius: 5px;
+            margin-bottom: 10px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .food-item.claimed {
+            background-color: #e0e0e0;
+            color: #777;
+        }
+        .food-details h4 {
+            margin: 0 0 5px 0;
+            color: #d32f2f;
+        }
+        .claim-btn {
+            width: auto;
+            background-color: #1976d2;
+            padding: 8px 15px;
+            font-size: 0.9rem;
+        }
+        .claim-btn:hover {
+            background-color: #1565c0;
+        }
+    </style>
+</head>
+<body>
+
+    <header>
+        <h1>FoodShare 🍲</h1>
+        <p>Save Food. Save Lives. Manage Hostel & Restaurant Leftovers.</p>
+    </header>
+
+    <div class="container">
+        <div class="stats">
+            <div>
+                <h3>Total Meals Donated</h3>
+                <h2 id="meals-donated">0</h2>
+            </div>
+            <div>
+                <h3>Active Donors</h3>
+                <h2>12</h2>
+            </div>
+        </div>
+
+        <div class="form-section">
+            <h2>Donate Leftover Food</h2>
+            <form id="donation-form">
+                <input type="text" id="donor-name" placeholder="Hostel/Restaurant Name" required>
+                <input type="text" id="food-type" placeholder="What kind of food? (e.g., Rice, Roti, Dal)" required>
+                <input type="number" id="quantity" placeholder="Sufficient for how many people?" required>
+                <input type="text" id="address" placeholder="Pickup Address" required>
+                <select id="time-limit" required>
+                    <option value="">Food will be good for...</option>
+                    <option value="2 hours">2 Hours</option>
+                    <option value="4 hours">4 Hours</option>
+                    <option value="End of day">End of Day</option>
+                </select>
+                <button type="submit">Post Food Donation</button>
+            </form>
+        </div>
+
+        <div class="list-section">
+            <h2>Available Food for Pickup</h2>
+            <div id="food-list">
+                <div class="food-item">
+                    <div class="food-details">
+                        <h4>A Block Boys Hostel</h4>
+                        <p><strong>Food:</strong> Rice and Dal (For 20 people)</p>
+                        <p><strong>Location:</strong> Main Campus Area</p>
+                        <p><strong>Valid for:</strong> 2 hours</p>
+                    </div>
+                    <button class="claim-btn" onclick="claimFood(this)">Claim Now</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let totalMeals = 20; // Starting with 20 from the hardcoded example
+        document.getElementById('meals-donated').innerText = totalMeals;
+
+        // Form submission logic
+        document.getElementById('donation-form').addEventListener('submit', function(e) {
+            e.preventDefault(); // Prevent page refresh
+
+            // Get values from the form
+            let donor = document.getElementById('donor-name').value;
+            let food = document.getElementById('food-type').value;
+            let qty = parseInt(document.getElementById('quantity').value);
+            let address = document.getElementById('address').value;
+            let time = document.getElementById('time-limit').value;
+
+            // Create new food listing HTML
+            let foodList = document.getElementById('food-list');
+            let newItem = document.createElement('div');
+            newItem.className = 'food-item';
+            
+            newItem.innerHTML = `
+                <div class="food-details">
+                    <h4>${donor}</h4>
+                    <p><strong>Food:</strong> ${food} (For ${qty} people)</p>
+                    <p><strong>Location:</strong> ${address}</p>
+                    <p><strong>Valid for:</strong> ${time}</p>
+                </div>
+                <button class="claim-btn" onclick="claimFood(this)">Claim Now</button>
+            `;
+
+            // Add new item to the top of the list
+            foodList.prepend(newItem);
+
+            // Update stats
+            totalMeals += qty;
+            document.getElementById('meals-donated').innerText = totalMeals;
+
+            // Clear the form
+            document.getElementById('donation-form').reset();
+            alert('Thank you! Your donation has been posted successfully.');
+        });
+
+        // Claim food logic
+        function claimFood(button) {
+            let foodItem = button.parentElement;
+            foodItem.classList.add('claimed');
+            button.innerText = 'Claimed by NGO';
+            button.style.backgroundColor = '#777';
+            button.disabled = true;
+            alert('You have claimed this food! Please arrange the pickup as soon as possible.');
+        }
+    </script>
+</body>
+</html>

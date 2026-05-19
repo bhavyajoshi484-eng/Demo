@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Annapurna - Food Rescue</title>
+    <style>
+        /* CSS Styles - Design */
+        :root {
+            --primary: #2ecc71; /* Green */
+            --dark: #2c3e50;
+            --light: #f4f6f7;
+            --danger: #e74c3c;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            margin: 0;
+            padding: 0;
+            background-color: var(--light);
+            color: var(--dark);
+        }
+
+        /* Header */
+        header {
+            background-color: white;
+            padding: 15px 20px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+            position: sticky;
+            top: 0;
+            z-index: 100;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .logo { font-size: 1.5rem; font-weight: bold; color: var(--primary); }
+
+        /* Main Container */
+        .container {
+            padding: 20px;
+            max-width: 600px;
+            margin: 0 auto;
+        }
+
+        /* Stats Section */
+        .stats { display: flex; justify-content: space-between; margin-bottom: 20px; }
+        .stat-card {
+            background: white; padding: 15px; border-radius: 12px;
+            width: 45%; text-align: center; box-shadow: 0 2px 5px rgba(0,0,0,0.05);
+        }
+        .stat-number { font-size: 1.5rem; font-weight: bold; color: var(--primary); }
+        .stat-label { font-size: 0.9rem; color: #7f8c8d; }
+
+        /* Floating Button */
+        .fab {
+            background-color: var(--primary); color: white; border: none;
+            padding: 15px 25px; border-radius: 50px; font-size: 1rem; font-weight: bold;
+            position: fixed; bottom: 30px; right: 30px;
+            box-shadow: 0 4px 15px rgba(46, 204, 113, 0.4); cursor: pointer;
+            transition: transform 0.2s;
+        }
+        .fab:hover { transform: scale(1.05); }
+
+        /* Food Cards */
+        .food-card {
+            background: white; border-radius: 15px; padding: 20px;
+            margin-bottom: 20px; box-shadow: 0 3px 10px rgba(0,0,0,0.05);
+            position: relative; border-left: 5px solid var(--primary);
+        }
+        .food-title { font-size: 1.2rem; font-weight: bold; margin-bottom: 5px; }
+        .food-info { color: #7f8c8d; font-size: 0.9rem; margin-bottom: 10px; }
+        .tag {
+            background: #e8f8f5; color: var(--primary); padding: 5px 10px;
+            border-radius: 5px; font-size: 0.8rem; font-weight: bold;
+        }
+        .time-left {
+            position: absolute; top: 20px; right: 20px;
+            color: var(--danger); font-size: 0.8rem; font-weight: bold;
+        }
+        .claim-btn {
+            width: 100%; padding: 10px; margin-top: 15px;
+            border: 1px solid var(--primary); background: white; color: var(--primary);
+            border-radius: 8px; cursor: pointer; font-weight: bold;
+        }
+        .claim-btn:hover { background: var(--primary); color: white; }
+
+        /* Modal */
+        .modal {
+            display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.5); justify-content: center; align-items: center; z-index: 200;
+        }
+        .modal-content {
+            background: white; padding: 25px; border-radius: 15px; width: 90%; max-width: 400px;
+        }
+        input, select {
+            width: 100%; padding: 10px; margin: 10px 0;
+            border: 1px solid #ddd; border-radius: 8px; box-sizing: border-box;
+        }
+        .close-btn { background: #95a5a6; }
+    </style>
+</head>
+<body>
+
+    <header>
+        <div class="logo">Annapurna 🥘</div>
+        <div>👤 Login</div>
+    </header>
+
+    <div class="container">
+        <div class="stats">
+            <div class="stat-card">
+                <div class="stat-number">Live</div>
+                <div class="stat-label">System Status</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-number">5km</div>
+                <div class="stat-label">Radius</div>
+            </div>
+        </div>
+
+        <h3>Nearby Food Available 👇</h3>
+
+        <div id="food-list">
+            <p style="text-align:center; color:#999;">Loading food items...</p>
+        </div>
+    </div>
+
+    <button class="fab" onclick="openModal()">+ Donate Food</button>
+
+    <div class="modal" id="donationModal">
+        <div class="modal-content">
+            <h2>Donate Food 🍲</h2>
+            <input type="text" id="foodName" placeholder="Food Item (e.g., 50 Roti)">
+            <input type="text" id="location" placeholder="Pickup Location">
+            <select id="type">
+                <option>Veg</option>
+                <option>Non-Veg</option>
+            </select>
+            <button class="fab" style="position:static; width:100%; margin-top:10px;" onclick="addFood()">Post Donation</button>
+            <button class="claim-btn close-btn" style="margin-top:10px; border:none; color:white;" onclick="closeModal()">Cancel</button>
+        </div>
+    </div>
+
+    <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
+
+    <script>
+        // 🟢 FIREBASE CONFIGURATION
+        const firebaseConfig = {
+            apiKey: "AIzaSyDHHpgcm9a4ivcLDY-InNBeF_9fUxT-VKk",
+            authDomain: "annapurna-123.firebaseapp.com",
+            databaseURL: "https://annapurna-123-default-rtdb.firebaseio.com",
+            projectId: "annapurna-123",
+            storageBucket: "annapurna-123.firebasestorage.app",
+            messagingSenderId: "187341288836",
+            appId: "1:187341288836:web:4dcb34664f7f009c1519d1",
+            measurementId: "G-4YPFSD7XR4"
+        };
+
+        // 1. Initialize Firebase
+        firebase.initializeApp(firebaseConfig);
+        const db = firebase.database();
+        const foodRef = db.ref('foods');
+// 2. READ DATA (Real-time Listener)
+        foodRef.on('value', (snapshot) => {
+            let list = document.getElementById('food-list');
+            list.innerHTML = ""; // List clear karo
+
+            if (!snapshot.exists()) {
+                list.innerHTML = "<p style='text-align:center; color:#999;'>No food available nearby.</p>";
+                return;
+            }
+
+            snapshot.forEach((childSnapshot) => {
+                let data = childSnapshot.val();
+                
+                // Google Maps Link Logic
+                // Hum Google ka free search link use kar rahe hain
+                let mapLink = `https://www.google.com/maps/search/?api=1&query=${data.location}`;
+
+                let newCard = `
+                <div class="food-card">
+                    <div class="time-left">Active</div>
+                    <div class="food-title">${data.name}</div>
+                    
+                    <div class="food-info">
+                        <a href="${mapLink}" target="_blank" style="text-decoration:none; color:#2c3e50; font-weight:bold;">
+                            📍 ${data.location} <span style="color:#2ecc71; font-size:0.8rem;">(View Map 🗺️)</span>
+                        </a>
+                    </div>
+
+                    <span class="tag">${data.type}</span>
+                    <button class="claim-btn" onclick="alert('Claim feature coming soon!')">Claim Food</button>
+                </div>
+                `;
+                
+                list.innerHTML = newCard + list.innerHTML;
+            });
+        });
+        // 3. WRITE DATA (Add Food)
+        function addFood() {
+            let name = document.getElementById('foodName').value;
+            let loc = document.getElementById('location').value;
+            let type = document.getElementById('type').value;
+
+            if(name === "" || loc === "") {
+                alert("Please fill details");
+                return;
+            }
+
+            // Push to Firebase
+            foodRef.push({
+                name: name,
+                location: loc,
+                type: type,
+                timestamp: Date.now()
+            }).then(() => {
+                alert("Food Posted Successfully! ✅");
+                closeModal();
+                // Inputs clear karo
+                document.getElementById('foodName').value = "";
+                document.getElementById('location').value = "";
+            }).catch((error) => {
+                alert("Error: " + error.message);
+            });
+        }
+
+        // UI Logic
+        function openModal() { document.getElementById('donationModal').style.display = 'flex'; }
+        function closeModal() { document.getElementById('donationModal').style.display = 'none'; }
+    </script>
+</body>
+</html>
